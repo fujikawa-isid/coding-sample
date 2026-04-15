@@ -149,4 +149,5 @@ __pycache__/
 
 venv/
 .venv/
+.claude/settings.local.json
 .playwright-mcp/

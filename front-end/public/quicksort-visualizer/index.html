@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quicksort Visualizer</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2d3a;
+      --text: #e2e4eb;
+      --text-muted: #8b8fa3;
+      --default-bar: #4a5568;
+      --pivot: #f6ad55;
+      --comparing: #63b3ed;
+      --swapping: #fc8181;
+      --sorted: #68d391;
+      --accent: #805ad5;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      text-align: center;
+      padding: 1.5rem 1rem 1rem;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 0.3rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 0 1rem 1rem;
+      max-width: 720px;
+      width: calc(100% - 2rem);
+    }
+
+    .controls button {
+      padding: 0.5rem 1.2rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .controls button:active { transform: scale(0.96); }
+
+    .btn-start { background: var(--accent); color: #fff; }
+    .btn-start:hover { background: #6b46c1; }
+    .btn-start:disabled { background: #4a3d6a; cursor: not-allowed; opacity: 0.6; }
+
+    .btn-pause { background: var(--pivot); color: #1a1d27; }
+    .btn-pause:hover { background: #ed8936; }
+    .btn-pause:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-reset { background: var(--border); color: var(--text); }
+    .btn-reset:hover { background: #3a3d4a; }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+    }
+
+    .slider-group label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .slider-group input[type="range"] {
+      width: 100px;
+      accent-color: var(--accent);
+    }
+
+    .visualizer-container {
+      flex: 1;
+      width: calc(100% - 2rem);
+      max-width: 960px;
+      margin: 0 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 1rem 1rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bars-wrapper {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 400px;
+    }
+
+    .bar {
+      flex: 1;
+      border-radius: 3px 3px 0 0;
+      transition: height 0.12s ease, background 0.12s ease;
+      background: var(--default-bar);
+      position: relative;
+    }
+
+    .bar.pivot { background: var(--pivot); }
+    .bar.comparing { background: var(--comparing); }
+    .bar.swapping { background: var(--swapping); }
+    .bar.sorted { background: var(--sorted); }
+
+    .legend {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .status-panel {
+      text-align: center;
+      margin-top: 1rem;
+      padding: 0.75rem;
+      background: var(--bg);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      min-height: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stats {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .stats span strong {
+      color: var(--text);
+    }
+
+    footer {
+      padding: 1rem;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Quicksort Visualizer</h1>
+    <p>クイックソートアルゴリズムをステップごとに可視化します</p>
+  </header>
+
+  <div class="controls">
+    <button class="btn-start" id="startBtn">▶ スタート</button>
+    <button class="btn-pause" id="pauseBtn" disabled>⏸ 一時停止</button>
+    <button class="btn-reset" id="resetBtn">↻ リセット</button>
+    <div class="slider-group">
+      <label>速度: <span id="speedVal">50</span></label>
+      <input type="range" id="speedSlider" min="1" max="100" value="50" />
+    </div>
+    <div class="slider-group">
+      <label>配列サイズ: <span id="sizeVal">40</span></label>
+      <input type="range" id="sizeSlider" min="10" max="150" value="40" />
+    </div>
+  </div>
+
+  <div class="visualizer-container">
+    <div class="bars-wrapper" id="barsWrapper"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-color" style="background:var(--default-bar)"></div>未処理</div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--pivot)"></div>ピボット</div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--comparing)"></div>比較中</div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--swapping)"></div>スワップ</div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--sorted)"></div>ソート済み</div>
+    </div>
+    <div class="status-panel" id="statusPanel">▶ スタート を押してソートを開始してください</div>
+    <div class="stats">
+      <span>比較回数: <strong id="compCount">0</strong></span>
+      <span>スワップ回数: <strong id="swapCount">0</strong></span>
+    </div>
+  </div>
+
+  <footer>Quicksort Visualizer — アルゴリズム学習ツール</footer>
+
+  <script>
+    // --- 状態管理 ---
+    let array = [];
+    let barElements = [];
+    let sorting = false;
+    let paused = false;
+    let stopRequested = false;
+    let comparisons = 0;
+    let swaps = 0;
+    let pauseResolve = null;
+
+    const barsWrapper = document.getElementById('barsWrapper');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const sizeSlider = document.getElementById('sizeSlider');
+    const speedVal = document.getElementById('speedVal');
+    const sizeVal = document.getElementById('sizeVal');
+    const statusPanel = document.getElementById('statusPanel');
+    const compCount = document.getElementById('compCount');
+    const swapCount = document.getElementById('swapCount');
+
+    // --- ユーティリティ ---
+    function getDelay() {
+      // スライダー値が大きいほど速い（遅延が短い）
+      const v = parseInt(speedSlider.value);
+      return Math.max(5, 400 - v * 3.8);
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // 一時停止中の場合は再開されるまで待機する
+    async function waitIfPaused() {
+      if (stopRequested) throw new Error('stopped');
+      if (paused) {
+        await new Promise(resolve => { pauseResolve = resolve; });
+      }
+      if (stopRequested) throw new Error('stopped');
+    }
+
+    function generateArray(size) {
+      const arr = [];
+      for (let i = 0; i < size; i++) {
+        arr.push(Math.floor(Math.random() * 95) + 5);
+      }
+      return arr;
+    }
+
+    function renderBars() {
+      barsWrapper.innerHTML = '';
+      barElements = [];
+      const max = Math.max(...array);
+      array.forEach((val) => {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.height = (val / max * 100) + '%';
+        barsWrapper.appendChild(bar);
+        barElements.push(bar);
+      });
+    }
+
+    function updateStats() {
+      compCount.textContent = comparisons;
+      swapCount.textContent = swaps;
+    }
+
+    function setStatus(msg) {
+      statusPanel.textContent = msg;
+    }
+
+    function clearHighlights() {
+      barElements.forEach(b => {
+        b.classList.remove('pivot', 'comparing', 'swapping');
+      });
+    }
+
+    function markSorted(index) {
+      barElements[index].className = 'bar sorted';
+    }
+
+    // --- クイックソート本体 ---
+    async function quicksort(lo, hi) {
+      await waitIfPaused();
+      if (lo >= hi) {
+        if (lo === hi) markSorted(lo);
+        return;
+      }
+      const pivotIdx = await partition(lo, hi);
+      markSorted(pivotIdx);
+      await quicksort(lo, pivotIdx - 1);
+      await quicksort(pivotIdx + 1, hi);
+    }
+
+    async function partition(lo, hi) {
+      // ピボットは末尾の要素
+      const pivotVal = array[hi];
+      barElements[hi].classList.add('pivot');
+      setStatus(`ピボット選択: インデックス ${hi} (値: ${pivotVal})`);
+      await sleep(getDelay());
+
+      let i = lo - 1;
+
+      for (let j = lo; j < hi; j++) {
+        await waitIfPaused();
+
+        // 比較のハイライト
+        barElements[j].classList.add('comparing');
+        comparisons++;
+        updateStats();
+        setStatus(`比較中: インデックス ${j} (値: ${array[j]}) と ピボット (値: ${pivotVal})`);
+        await sleep(getDelay());
+
+        if (array[j] <= pivotVal) {
+          i++;
+          if (i !== j) {
+            // スワップ表示
+            barElements[i].classList.add('swapping');
+            barElements[j].classList.add('swapping');
+            setStatus(`スワップ: インデックス ${i} と ${j}`);
+            await sleep(getDelay());
+
+            // 実際のスワップ
+            [array[i], array[j]] = [array[j], array[i]];
+            const maxVal = Math.max(...array);
+            barElements[i].style.height = (array[i] / maxVal * 100) + '%';
+            barElements[j].style.height = (array[j] / maxVal * 100) + '%';
+            swaps++;
+            updateStats();
+
+            barElements[i].classList.remove('swapping');
+          }
+        }
+        barElements[j].classList.remove('comparing', 'swapping');
+      }
+
+      // ピボットを正しい位置に配置
+      i++;
+      if (i !== hi) {
+        barElements[i].classList.add('swapping');
+        setStatus(`ピボットを位置 ${i} に配置`);
+        await sleep(getDelay());
+
+        [array[i], array[hi]] = [array[hi], array[i]];
+        const maxVal = Math.max(...array);
+        barElements[i].style.height = (array[i] / maxVal * 100) + '%';
+        barElements[hi].style.height = (array[hi] / maxVal * 100) + '%';
+        swaps++;
+        updateStats();
+
+        barElements[i].classList.remove('swapping');
+      }
+
+      barElements[hi].classList.remove('pivot');
+      return i;
+    }
+
+    // --- ソート完了時の演出 ---
+    async function finishAnimation() {
+      for (let i = 0; i < barElements.length; i++) {
+        barElements[i].className = 'bar sorted';
+        await sleep(15);
+      }
+    }
+
+    // --- イベントハンドラ ---
+    async function start() {
+      if (sorting) return;
+      sorting = true;
+      paused = false;
+      stopRequested = false;
+      comparisons = 0;
+      swaps = 0;
+      updateStats();
+
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      sizeSlider.disabled = true;
+
+      try {
+        await quicksort(0, array.length - 1);
+        await finishAnimation();
+        setStatus('ソート完了！');
+      } catch (e) {
+        // リセットによる中断
+      }
+
+      sorting = false;
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      sizeSlider.disabled = false;
+    }
+
+    function togglePause() {
+      if (!sorting) return;
+      paused = !paused;
+      pauseBtn.textContent = paused ? '▶ 再開' : '⏸ 一時停止';
+      if (!paused && pauseResolve) {
+        pauseResolve();
+        pauseResolve = null;
+      }
+      setStatus(paused ? '一時停止中...' : 'ソート再開');
+    }
+
+    function reset() {
+      stopRequested = true;
+      if (pauseResolve) {
+        pauseResolve();
+        pauseResolve = null;
+      }
+      sorting = false;
+      paused = false;
+      comparisons = 0;
+      swaps = 0;
+      updateStats();
+
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      pauseBtn.textContent = '⏸ 一時停止';
+      sizeSlider.disabled = false;
+
+      const size = parseInt(sizeSlider.value);
+      array = generateArray(size);
+      renderBars();
+      setStatus('▶ スタート を押してソートを開始してください');
+    }
+
+    // --- スライダー ---
+    speedSlider.addEventListener('input', () => {
+      speedVal.textContent = speedSlider.value;
+    });
+
+    sizeSlider.addEventListener('input', () => {
+      sizeVal.textContent = sizeSlider.value;
+      if (!sorting) reset();
+    });
+
+    // --- ボタン ---
+    startBtn.addEventListener('click', start);
+    pauseBtn.addEventListener('click', togglePause);
+    resetBtn.addEventListener('click', reset);
+
+    // --- 初期化 ---
+    reset();
+  </script>
+</body>
+</html>
