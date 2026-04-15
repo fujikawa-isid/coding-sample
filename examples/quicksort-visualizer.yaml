@@ -1,0 +1,16 @@
+id: quicksort-visualizer
+title: Quicksort Visualizer
+prompt: |
+  Title: Quicksort Visualizer — アルゴリズム可視化
+  Prompt:
+  Create a single-page app, in a single HTML file, that visually demonstrates the quicksort algorithm step by step.
+  Display an array of bars whose heights represent values. Animate the partitioning process: highlight the pivot, show comparisons and swaps in real time.
+  Controls: Start, Pause/Resume, Reset, speed slider, array size slider.
+  Color coding: default bars, pivot element, elements being compared, elements in their final sorted position.
+  Show a brief explanation panel describing the current step (e.g., "Choosing pivot", "Swapping elements").
+  Clean modern dark UI with smooth CSS transitions. Fully responsive.
+screenshot_url: ""
+tags:
+  - algorithm
+  - visualization
+  - education
